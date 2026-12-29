@@ -161,7 +161,7 @@ export default function LiveSimulationPage({
 
   useEffect(() => {
     const active = status === 'running' || status === 'paused' || status === 'stopping';
-    const interval = setInterval(pollTelemetry, active ? 1000 : 5000);
+    const interval = setInterval(pollTelemetry, active ? 2000 : 8000);
     return () => clearInterval(interval);
   }, [status, pollTelemetry]);
 

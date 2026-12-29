@@ -57,7 +57,7 @@ export default function App() {
 
   useEffect(() => {
     refreshStatus();
-    const interval = setInterval(refreshStatus, 4000);
+    const interval = setInterval(refreshStatus, 8000);
     return () => clearInterval(interval);
   }, [refreshStatus]);
 
