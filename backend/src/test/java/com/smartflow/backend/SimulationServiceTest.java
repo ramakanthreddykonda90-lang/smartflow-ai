@@ -1,6 +1,7 @@
 package com.smartflow.backend;
 
 import com.smartflow.backend.controller.DashboardController;
+import com.smartflow.backend.controller.HealthController;
 import com.smartflow.backend.exception.AiServiceException;
 import com.smartflow.backend.model.SimulationRun;
 import com.smartflow.backend.repository.ScenarioIncidentRepository;
@@ -118,10 +119,20 @@ class SimulationServiceTest {
     @Test
     @DisplayName("Should reject comparing an experiment against itself")
     void testCompareSameIdThrows() {
-        DashboardController controller = new DashboardController(simulationService, aiService, dataSource);
+        HealthController healthController = new HealthController(aiService, dataSource);
+        DashboardController controller = new DashboardController(simulationService, aiService, healthController);
         assertThatThrownBy(() -> controller.compareExperiments(5L, 5L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("two different");
+    }
+
+    @Test
+    @DisplayName("Should return UP status from /api/health/live without DB dependency")
+    void testHealthLivenessReturnsUp() {
+        HealthController healthController = new HealthController(aiService, dataSource);
+        Map<String, Object> body = healthController.liveness();
+        assertThat(body.get("status")).isEqualTo("up");
+        assertThat(body.get("service")).isEqualTo("SmartFlow AI Backend");
     }
 
     @Test

@@ -6,7 +6,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 server:
-  port: ${PORT:8080}
+  port: ${PORT:10000}
   address: ${SERVER_ADDRESS:0.0.0.0}
   servlet:
     context-path: /
@@ -23,6 +23,7 @@ spring:
     driver-class-name: ${SPRING_DATASOURCE_DRIVER:${DB_DRIVER:org.h2.Driver}}
 
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
     show-sql: false

@@ -45,7 +45,10 @@ public class SimulationService {
             "road_construction", new String[]{"Road Construction / Lane Closure", "Closes a work-zone lane and reduces speed until reopened."}
     );
 
-    @Scheduled(fixedDelayString = "${smartflow.metrics.collection-interval-seconds:5}000")
+    @Scheduled(
+            initialDelayString = "${smartflow.metrics.collection-initial-delay-ms:15000}",
+            fixedDelayString = "${smartflow.metrics.collection-interval-seconds:5}000"
+    )
     public void scheduledMetricsCollection() {
         try {
             collectSnapshotForActiveRun();
