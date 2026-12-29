@@ -92,8 +92,8 @@ class CheckpointManager:
             ckpt_path,
         )
 
-        # Update metadata
-        meta = {"latest": str(ckpt_path), "episode": episode, "reward": reward}
+        # Store portable filename in metadata so checkpoints resolve across Windows and Linux Docker
+        meta = {"latest": ckpt_path.name, "episode": episode, "reward": reward}
         self.metadata_file.write_text(json.dumps(meta, indent=2))
         logger.info("Checkpoint saved: %s", ckpt_path)
         return str(ckpt_path)

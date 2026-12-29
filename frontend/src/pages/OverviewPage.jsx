@@ -65,6 +65,7 @@ export default function OverviewPage({
       ? 'Simulation paused'
       : 'Start a simulation to view live signals';
 
+  const connecting = systemStatus === null || systemStatus === undefined;
   const backendOk =
     systemStatus?.backend?.status === 'ok' ||
     systemStatus?.backend?.status === 'degraded';
@@ -79,21 +80,27 @@ export default function OverviewPage({
   const ckptExists = aiInfo?.checkpoint_exists === true;
   const ckptEpisodes = aiInfo?.checkpoint?.episode ?? null;
 
-  const simCardStatus = aiOk && sumoOk ? 'WORKING' : 'NOT AVAILABLE';
-  const aiCardStatus = !aiOk
+  const simCardStatus = connecting ? 'UNDER DEVELOPMENT' : aiOk && sumoOk ? 'WORKING' : 'NOT AVAILABLE';
+  const aiCardStatus = connecting
+    ? 'UNDER DEVELOPMENT'
+    : !aiOk
     ? 'NOT AVAILABLE'
     : !ckptExists
     ? 'UNDER DEVELOPMENT'
     : ckptEpisodes !== null && ckptEpisodes < 20
     ? 'PARTIALLY WORKING'
     : 'WORKING';
-  const dbCardStatus = !backendOk || !dbOk
+  const dbCardStatus = connecting
+    ? 'UNDER DEVELOPMENT'
+    : !backendOk || !dbOk
     ? 'NOT AVAILABLE'
     : isMysql
     ? 'WORKING'
     : 'PARTIALLY WORKING';
-  const scenariosCardStatus = aiOk && sumoOk ? 'WORKING' : 'NOT AVAILABLE';
-  const comparisonCardStatus = !backendOk || !dbOk
+  const scenariosCardStatus = connecting ? 'UNDER DEVELOPMENT' : aiOk && sumoOk ? 'WORKING' : 'NOT AVAILABLE';
+  const comparisonCardStatus = connecting
+    ? 'UNDER DEVELOPMENT'
+    : !backendOk || !dbOk
     ? 'NOT AVAILABLE'
     : completedCount >= 2
     ? 'WORKING'
@@ -103,14 +110,18 @@ export default function OverviewPage({
     {
       label: 'Traffic Simulation (SUMO + TraCI)',
       status: simCardStatus,
-      detail: sumoOk
+      detail: connecting
+        ? 'Connecting to SmartFlow AI backend and SUMO service...'
+        : sumoOk
         ? 'Headless SUMO and TraCI connected for live intersection control.'
         : 'AI simulator service or SUMO binary is currently unreachable.',
     },
     {
       label: 'AI Signal Model (DQN)',
       status: aiCardStatus,
-      detail: !aiOk
+      detail: connecting
+        ? 'Checking AI controller and model checkpoint...'
+        : !aiOk
         ? 'AI service offline; model status unknown.'
         : !ckptExists
         ? 'No saved model checkpoint yet; Fixed-Time safety fallback is active.'
@@ -121,7 +132,9 @@ export default function OverviewPage({
     {
       label: 'Database Persistence',
       status: dbCardStatus,
-      detail: !dbOk
+      detail: connecting
+        ? 'Checking database connectivity...'
+        : !dbOk
         ? 'Database unreachable.'
         : isMysql
         ? `Connected to ${dbProduct} ${dbInfo.version || ''}`.trim()
@@ -130,17 +143,20 @@ export default function OverviewPage({
     {
       label: 'Real-World Traffic Scenarios',
       status: scenariosCardStatus,
-      detail: sumoOk
+      detail: connecting
+        ? 'Checking scenario simulation support...'
+        : sumoOk
         ? '6 scenarios ready: Normal, Accident, Heavy Rain, Waterlogging, Peak-Hour, Road Construction.'
         : 'Requires active SUMO + AI service connection.',
     },
     {
       label: 'Performance Comparison',
       status: comparisonCardStatus,
-      detail:
-        completedCount >= 2
-          ? `${completedCount} saved run${completedCount === 1 ? '' : 's'} available for chart comparison.`
-          : 'Complete at least 2 simulation runs to compare charts.',
+      detail: connecting
+        ? 'Loading saved experiment count...'
+        : completedCount >= 2
+        ? `${completedCount} saved run${completedCount === 1 ? '' : 's'} available for chart comparison.`
+        : 'Complete at least 2 simulation runs to compare charts.',
     },
   ];
 

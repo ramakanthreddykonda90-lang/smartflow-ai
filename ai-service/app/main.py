@@ -68,10 +68,14 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # CORS – allow Spring Boot backend and configured origins (restrict in production via CORS_ALLOWED_ORIGINS)
+    # CORS – allow Spring Boot backend and configured origins (never combine wildcard '*' with credentials)
     raw_origins = os.environ.get("CORS_ALLOWED_ORIGINS", "*").strip()
-    allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()] or ["*"]
-    allow_creds = "*" not in allowed_origins
+    allowed_origins = [
+        o.strip().strip('"').strip("'").rstrip("/")
+        for o in raw_origins.split(",")
+        if o.strip()
+    ] or ["*"]
+    allow_creds = "*" not in allowed_origins and not any("*" in o for o in allowed_origins)
 
     app.add_middleware(
         CORSMiddleware,

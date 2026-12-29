@@ -26,6 +26,15 @@ const EMPTY_METRICS = {
   waiting_times: { north: 0, south: 0, east: 0, west: 0 },
 };
 
+const SCENARIO_OPTIONS = [
+  { value: 'normal', label: 'Normal Traffic' },
+  { value: 'peak_hour', label: 'Peak-Hour Traffic' },
+  { value: 'accident', label: 'Accident Situation' },
+  { value: 'heavy_rain', label: 'Heavy Rain' },
+  { value: 'waterlogging', label: 'Waterlogging / Flooding' },
+  { value: 'road_construction', label: 'Road Construction / Lane Closure' },
+];
+
 function getFriendlyStatus(status) {
   switch (status) {
     case 'running':
@@ -62,6 +71,7 @@ export default function LiveSimulationPage({
 }) {
   // Options (with sensible defaults)
   const [strategy, setStrategy] = useState('dqn');
+  const [scenarioType, setScenarioType] = useState('normal');
   const [controllerMode, setControllerMode] = useState('evaluation');
   const [demand, setDemand] = useState('medium');
   const [duration, setDuration] = useState(300);
@@ -78,6 +88,8 @@ export default function LiveSimulationPage({
   const [phaseName, setPhaseName] = useState('North-South Green');
   const [phaseDuration, setPhaseDuration] = useState(0);
   const [metrics, setMetrics] = useState(EMPTY_METRICS);
+  const [scenarioInfo, setScenarioInfo] = useState(simStatus?.scenario || null);
+  const [recentActions, setRecentActions] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
   const [infoMsg, setInfoMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -111,6 +123,13 @@ export default function LiveSimulationPage({
       queue_lengths: per.queue_lengths || EMPTY_METRICS.queue_lengths,
       waiting_times: per.waiting_times || EMPTY_METRICS.waiting_times,
     });
+
+    if (data.scenario && typeof data.scenario === 'object') {
+      setScenarioInfo(data.scenario);
+    }
+    if (Array.isArray(data.recent_actions)) {
+      setRecentActions(data.recent_actions);
+    }
 
     if (data.error) {
       setErrorMsg(data.error);
@@ -171,6 +190,7 @@ export default function LiveSimulationPage({
       const res = await api.startSimulation({
         strategy,
         controllerMode: strategy === 'dqn' ? controllerMode : 'evaluation',
+        scenarioType,
         demand,
         duration: durNum,
         seed: seedNum,
@@ -384,11 +404,29 @@ export default function LiveSimulationPage({
             </button>
           </div>
 
-          {/* Quick Controller Selector */}
+          {/* Quick Controller & Scenario Selectors */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              Scenario
+              <select
+                aria-label="Traffic Scenario"
+                className="form-select"
+                value={scenarioType}
+                onChange={(e) => setScenarioType(e.target.value)}
+                disabled={isActive || busy}
+              >
+                {SCENARIO_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-secondary)' }}>
               Controller
               <select
+                aria-label="Controller"
                 className="form-select"
                 value={strategy}
                 onChange={(e) => setStrategy(e.target.value)}
@@ -410,6 +448,49 @@ export default function LiveSimulationPage({
               Reset
             </button>
           </div>
+          {/* Recent AI / Controller Signal Decisions */}
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: '10px' }}>
+              Recent Signal Decisions (DQN / Controller)
+            </h3>
+            {recentActions.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                No signal decisions yet. Start a simulation to observe live traffic signal actions.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {recentActions.slice(-5).reverse().map((act) => (
+                  <div
+                    key={`${act.step}-${act.phase}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--border)',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        Step {act.step}: {act.action_name}
+                      </strong>{' '}
+                      <span style={{ color: 'var(--text-secondary)' }}>· {act.phase_name}</span>
+                      {act.reason && (
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{act.reason}</div>
+                      )}
+                    </div>
+                    {act.reward != null && (
+                      <span className="badge badge-blue">Reward {Number(act.reward).toFixed(3)}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -424,6 +505,7 @@ export default function LiveSimulationPage({
           strategy={strategy}
           effectiveMode={effectiveMode}
           signalState={signalState}
+          scenario={scenarioInfo}
         />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -521,6 +603,49 @@ export default function LiveSimulationPage({
                 );
               })}
             </div>
+          </div>
+          {/* Recent AI / Controller Signal Decisions */}
+          <div className="card">
+            <h3 className="card-title" style={{ marginBottom: '10px' }}>
+              Recent Signal Decisions (DQN / Controller)
+            </h3>
+            {recentActions.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                No signal decisions yet. Start a simulation to observe live traffic signal actions.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {recentActions.slice(-5).reverse().map((act) => (
+                  <div
+                    key={`${act.step}-${act.phase}`}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--border)',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        Step {act.step}: {act.action_name}
+                      </strong>{' '}
+                      <span style={{ color: 'var(--text-secondary)' }}>· {act.phase_name}</span>
+                      {act.reason && (
+                        <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{act.reason}</div>
+                      )}
+                    </div>
+                    {act.reward != null && (
+                      <span className="badge badge-blue">Reward {Number(act.reward).toFixed(3)}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -8,13 +8,16 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Web and HTTP client configuration for SmartFlow AI backend.
  *
  * <p>Configures:
  * <ul>
- *   <li>CORS for the React frontend</li>
- *   <li>RestClient with explicit timeouts for communicating with the Python AI service</li>
+ *   <li>CORS for the deployed React frontend and local development</li>
+ *   <li>RestClient with explicit timeouts and optional auth token for the Python AI service</li>
  * </ul>
  */
 @Configuration
@@ -26,30 +29,46 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${smartflow.ai-service.auth-token:}")
     private String aiServiceAuthToken;
 
-    @Value("${smartflow.ai-service.connect-timeout-seconds:5}")
+    @Value("${smartflow.ai-service.connect-timeout-seconds:15}")
     private int connectTimeoutSeconds;
 
     @Value("${smartflow.ai-service.timeout-seconds:120}")
     private int readTimeoutSeconds;
 
-    @Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
+    @Value("${cors.allowed-origins:https://*.onrender.com,http://localhost:5173,http://localhost:3000}")
     private String[] allowedOrigins;
 
     /**
-     * Configure CORS to allow the configured frontend origins or Render origin patterns.
+     * Configure CORS without allowCredentials(true) so origin patterns work safely in production.
+     * Strips accidental quotes/trailing slashes and ensures Render static sites remain reachable.
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        String[] cleanOrigins = java.util.Arrays.stream(allowedOrigins)
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toArray(String[]::new);
+        List<String> cleanPatterns = new ArrayList<>();
+        if (allowedOrigins != null) {
+            for (String raw : allowedOrigins) {
+                if (raw == null) continue;
+                String cleaned = raw.trim()
+                        .replaceAll("^[\"']+|[\"']+$", "")
+                        .replaceAll("/+$", "");
+                if (!cleaned.isEmpty() && !cleanPatterns.contains(cleaned)) {
+                    cleanPatterns.add(cleaned);
+                }
+            }
+        }
+        if (!cleanPatterns.contains("*")) {
+            for (String fallback : List.of("https://*.onrender.com", "http://localhost:5173")) {
+                if (!cleanPatterns.contains(fallback)) {
+                    cleanPatterns.add(fallback);
+                }
+            }
+        }
 
         registry.addMapping("/api/**")
-                .allowedOriginPatterns(cleanOrigins.length > 0 ? cleanOrigins : new String[]{"http://localhost:5173"})
+                .allowedOriginPatterns(cleanPatterns.toArray(new String[0]))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                .allowCredentials(true)
+                .allowCredentials(false)
                 .maxAge(3600);
     }
 
@@ -78,7 +97,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     private String normalizeServiceUrl(String raw) {
-        String trimmed = raw == null ? "" : raw.trim().replaceAll("/+$", "");
+        String trimmed = raw == null ? "" : raw.trim().replaceAll("^[\"']+|[\"']+$", "").replaceAll("/+$", "");
         if (trimmed.isEmpty()) {
             return "http://localhost:8000";
         }

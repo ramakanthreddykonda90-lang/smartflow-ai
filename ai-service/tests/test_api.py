@@ -9,6 +9,21 @@ client = TestClient(app)
 
 
 def test_health_endpoint():
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["status"] == "ok"
+
+    live = client.get("/health/live")
+    assert live.status_code == 200
+    assert live.json()["status"] == "up"
+
+    ready = client.get("/health/ready")
+    assert ready.status_code == 200
+    assert ready.json()["dependencies"]["sumo_files"]["all_present"] is True
+
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+
     response = client.get("/health")
     assert response.status_code == 200
     data = response.json()
@@ -56,8 +71,12 @@ def test_training_history():
 def test_ai_service_token_enforcement(monkeypatch):
     monkeypatch.setenv("AI_SERVICE_AUTH_TOKEN", "test-secret-token")
 
-    # /health stays open for Render health checks
+    # /, /health, /health/live, /health/ready, and /docs stay open without token
+    assert client.get("/").status_code == 200
     assert client.get("/health").status_code == 200
+    assert client.get("/health/live").status_code == 200
+    assert client.get("/health/ready").status_code == 200
+    assert client.get("/docs").status_code == 200
 
     # Protected routes reject missing/invalid token and accept valid token
     assert client.get("/simulation/status").status_code == 401

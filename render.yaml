@@ -43,7 +43,7 @@ services:
     healthCheckPath: /api/health/live
     autoDeploy: true
     envVars:
-      # Set to https://<your-ai-service>.onrender.com in Render Dashboard (Free services communicate via public HTTPS)
+      # Public HTTPS URL of your Python AI service (Free services communicate via public HTTPS + token)
       - key: AI_SERVICE_URL
         sync: false
       - key: AI_SERVICE_AUTH_TOKEN
@@ -65,7 +65,7 @@ services:
       - key: DB_POOL_MAX_SIZE
         value: "3"
       - key: AI_SERVICE_CONNECT_TIMEOUT_SECONDS
-        value: "15"
+        value: "25"
       - key: AI_SERVICE_TIMEOUT_SECONDS
         value: "120"
 
@@ -78,7 +78,7 @@ services:
     staticPublishPath: dist
     autoDeploy: true
     envVars:
-      # Set to https://<your-backend-service>.onrender.com in Render Dashboard
+      # Set to https://<your-backend-service>.onrender.com in Render Dashboard (also configured in frontend/.env.production)
       - key: VITE_API_BASE_URL
         sync: false
     routes:

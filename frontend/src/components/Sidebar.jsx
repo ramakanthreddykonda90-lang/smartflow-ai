@@ -21,6 +21,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar({ activeTab, setActiveTab, systemStatus }) {
+  const connecting = systemStatus === null;
   const backendOk =
     systemStatus?.backend?.status === 'ok' ||
     systemStatus?.backend?.status === 'degraded';
@@ -62,9 +63,15 @@ export default function Sidebar({ activeTab, setActiveTab, systemStatus }) {
 
       <div className="sidebar-footer">
         <div className="connection-status">
-          <span className={`dot ${allReady ? 'dot-green' : backendOk ? 'dot-yellow' : 'dot-red'}`} />
+          <span
+            className={`dot ${
+              connecting ? 'dot-yellow' : allReady ? 'dot-green' : backendOk ? 'dot-yellow' : 'dot-red'
+            }`}
+          />
           <span>
-            {allReady
+            {connecting
+              ? 'Connecting to server...'
+              : allReady
               ? 'System connected'
               : backendOk
               ? 'AI service offline'
