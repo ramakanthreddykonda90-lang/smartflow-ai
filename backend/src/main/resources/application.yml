@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# SmartFlow AI – Spring Boot Configuration
+# ─────────────────────────────────────────────────────────────────────────────
+# Supports local H2 fallback, MySQL 8.0 profile, and Render environment vars.
+# NEVER commit real passwords or secrets to version control.
+# ─────────────────────────────────────────────────────────────────────────────
+
+server:
+  port: ${PORT:8080}
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: smartflow-backend
+
+  # ─── Database ──────────────────────────────────────────────────────────────
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:h2:file:./data/smartflow_db;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:sa}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER:${DB_DRIVER:org.h2.Driver}}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+# ─── SmartFlow Custom Configuration ──────────────────────────────────────────
+smartflow:
+  # URL of the Python AI service
+  ai-service:
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    timeout-seconds: ${AI_SERVICE_TIMEOUT_SECONDS:120}
+    connect-timeout-seconds: ${AI_SERVICE_CONNECT_TIMEOUT_SECONDS:15}
+
+  # Default simulation settings & metrics persistence interval
+  defaults:
+    duration: 3600
+    demand: medium
+    seed: 42
+  metrics:
+    collection-interval-seconds: ${METRICS_INTERVAL_SECONDS:5}
+
+# ─── Actuator ─────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.smartflow: INFO
+    org.springframework.web: WARN
+    org.hibernate: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# ─── CORS ─────────────────────────────────────────────────────────────────────
+# Allowed origins for the React frontend (comma-separated URLs or patterns)
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}}

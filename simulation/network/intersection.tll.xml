@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  intersection.tll.xml
+  Traffic light definition with safe 6-phase sequence for center junction.
+  Matches SumoEnvironment and FixedTimeController phases:
+    0: NS Green  (duration 30s)
+    1: NS Yellow (duration 3s)
+    2: All Red   (duration 2s)
+    3: EW Green  (duration 30s)
+    4: EW Yellow (duration 3s)
+    5: All Red   (duration 2s)
+-->
+<tlLogics>
+    <tlLogic id="center" type="static" programID="0" offset="0">
+        <phase duration="30" state="GGGggrrrrrGGGggrrrrr"/>
+        <phase duration="3"  state="yyyyyrrrrryyyyyrrrrr"/>
+        <phase duration="2"  state="rrrrrrrrrrrrrrrrrrrr"/>
+        <phase duration="30" state="rrrrrGGGggrrrrrGGGgg"/>
+        <phase duration="3"  state="rrrrryyyyyrrrrryyyyy"/>
+        <phase duration="2"  state="rrrrrrrrrrrrrrrrrrrr"/>
+    </tlLogic>
+</tlLogics>

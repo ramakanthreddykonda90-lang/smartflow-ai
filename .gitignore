@@ -1,0 +1,47 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Local Databases & Dumps
+backend/data/
+*.db
+*.mv.db
+*.trace.db
+*.sql.gz
+dump.sql
+
+# Build Outputs & Dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+backend/target/
+backend/bin/
+*.jar
+*.war
+*.class
+
+# Python Virtual Environments & Caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# SUMO Temporary Logs & Generated Simulation Output
+simulation/configuration/output/*.xml
+!simulation/configuration/output/.gitkeep
+*.log
+sumo_err*.log
+
+# IDE & OS Files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

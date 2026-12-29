@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # ─── MySQL 8.0 Database ───────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: smartflow-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: smartflow_db
+      MYSQL_USER: smartflow
+      MYSQL_PASSWORD: smartflow_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - smartflow-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Python AI Service (FastAPI + PyTorch + SUMO) ─────────────────
+  ai-service:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
+    container_name: smartflow-ai-service
+    environment:
+      SUMO_HOME: /usr/share/sumo
+      SUMO_BINARY: sumo
+      PORT: 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./checkpoints:/app/checkpoints
+      - ./simulation:/app/simulation
+    networks:
+      - smartflow-net
+    restart: unless-stopped
+
+  # ─── Spring Boot 3 Backend (Java 23) ──────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: smartflow-backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/smartflow_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: smartflow
+      DB_PASSWORD: smartflow_password
+      DB_DRIVER: com.mysql.cj.jdbc.Driver
+      AI_SERVICE_URL: http://ai-service:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    networks:
+      - smartflow-net
+    restart: unless-stopped
+
+  # ─── React Frontend ───────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: smartflow-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - smartflow-net
+    restart: unless-stopped
+
+networks:
+  smartflow-net:
+    driver: bridge
+
+volumes:
+  mysql_data:

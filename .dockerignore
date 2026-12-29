@@ -1,0 +1,15 @@
+# Exclude local-only files from repo-root Docker builds (ai-service/Dockerfile)
+.git/
+frontend/node_modules/
+frontend/dist/
+backend/target/
+backend/data/
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.*
+simulation/configuration/output/*.xml
+*.log

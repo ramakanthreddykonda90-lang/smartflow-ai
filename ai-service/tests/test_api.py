@@ -1,0 +1,53 @@
+"""
+API integration tests for FastAPI endpoints.
+"""
+from fastapi.testclient import TestClient
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "ok"
+    assert "SmartFlow AI" in data["service"]
+    assert "dependencies" in data
+    assert "sumo" in data["dependencies"]
+    assert "pytorch" in data["dependencies"]
+
+
+def test_simulation_status():
+    response = client.get("/simulation/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert "status" in data
+    assert "sim_time" in data
+    assert "mode" in data
+
+
+def test_simulation_metrics():
+    response = client.get("/simulation/metrics")
+    assert response.status_code == 200
+    data = response.json()
+    assert "total_vehicles" in data
+    assert "avg_waiting_time" in data
+    assert "avg_queue_length" in data
+
+
+def test_training_status():
+    response = client.get("/training/status")
+    assert response.status_code == 200
+    data = response.json()
+    assert "status" in data
+    assert "epsilon" in data
+    assert "current_episode" in data
+
+
+def test_training_history():
+    response = client.get("/training/history")
+    assert response.status_code == 200
+    data = response.json()
+    assert "history" in data

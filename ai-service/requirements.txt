@@ -1,0 +1,27 @@
+# ─── Core Dependencies ────────────────────────────────────────────────────────
+fastapi==0.133.0
+uvicorn[standard]==0.34.3
+pydantic==2.11.4
+python-dotenv==1.1.0
+httpx==0.28.1
+
+# ─── Scientific Computing ─────────────────────────────────────────────────────
+# PyTorch: install the CPU build if no GPU is available.
+# If Python 3.14 wheels are not yet available, use Python 3.11 or install from source.
+# See: https://pytorch.org/get-started/locally/
+torch>=2.0.0
+numpy>=1.24.0
+
+# ─── SUMO / TraCI ─────────────────────────────────────────────────────────────
+# The 'traci' package ships as part of the SUMO Python tools.
+# Install via pip if SUMO is not in your Python path:
+traci>=1.19.0
+sumolib>=1.19.0
+
+# ─── Async / Utilities ────────────────────────────────────────────────────────
+aiofiles==24.1.0
+
+# ─── Testing ──────────────────────────────────────────────────────────────────
+pytest>=8.0.0
+pytest-asyncio>=0.24.0
+pytest-mock>=3.14.0

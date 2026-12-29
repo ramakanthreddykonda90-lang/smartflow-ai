@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  intersection.nod.xml
+  Defines the nodes (junctions) for the SmartFlow AI four-way intersection.
+  Center junction is a traffic-light controlled intersection.
+  Four peripheral nodes are dead-end entry/exit points.
+-->
+<nodes>
+    <!-- Center traffic-light junction -->
+    <node id="center" x="0.0" y="0.0" type="traffic_light"/>
+
+    <!-- North entry/exit -->
+    <node id="north" x="0.0" y="500.0" type="dead_end"/>
+
+    <!-- South entry/exit -->
+    <node id="south" x="0.0" y="-500.0" type="dead_end"/>
+
+    <!-- East entry/exit -->
+    <node id="east" x="500.0" y="0.0" type="dead_end"/>
+
+    <!-- West entry/exit -->
+    <node id="west" x="-500.0" y="0.0" type="dead_end"/>
+</nodes>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  intersection.sumocfg
+  =====================
+  Main SUMO configuration file for SmartFlow AI four-way intersection.
+
+  To run standalone (headless, no GUI):
+      sumo -c simulation/configuration/intersection.sumocfg
+
+  To run standalone with GUI:
+      sumo-gui -c simulation/configuration/intersection.sumocfg
+
+  When running via the Python AI service (TraCI), `traci.start()` passes
+  the remote port flag automatically, so do not hardcode remote-port here.
+-->
+<configuration>
+
+    <input>
+        <!-- Road network -->
+        <net-file value="../network/intersection.net.xml"/>
+
+        <!-- Vehicle types -->
+        <additional-files value="../routes/vehicle_types.typ.xml"/>
+
+        <!-- Vehicle routes and departures -->
+        <route-files value="../routes/routes.rou.xml"/>
+    </input>
+
+    <time>
+        <!-- Simulation start time in seconds -->
+        <begin value="0"/>
+
+        <!-- Simulation end time (3600 s = 1 hour; AI service may override via TraCI) -->
+        <end value="3600"/>
+
+        <!-- Simulation step size in seconds -->
+        <step-length value="1.0"/>
+    </time>
+
+    <output>
+        <!-- Write aggregated traffic statistics every step -->
+        <summary-output value="output/summary.xml"/>
+
+        <!-- Write per-trip data for all completed vehicle trips -->
+        <tripinfo-output value="output/tripinfo.xml"/>
+    </output>
+
+    <processing>
+        <!-- Teleport only if a vehicle is genuinely deadlocked for 300s -->
+        <time-to-teleport value="300"/>
+
+        <!-- Warn on any collision so issues are never silently ignored -->
+        <collision.action value="warn"/>
+    </processing>
+
+    <report>
+        <!-- Suppress verbose SUMO output (set to true for debugging) -->
+        <verbose value="false"/>
+
+        <!-- Suppress step-log to keep console readable -->
+        <no-step-log value="true"/>
+    </report>
+
+</configuration>

@@ -1,0 +1,81 @@
+# Render Blueprint for SmartFlow AI
+# Deploy all three tiers from GitHub via Render Dashboard -> Blueprints -> New Blueprint Instance.
+# Never put database passwords or secret keys in this file.
+
+services:
+  # ─── 1. Python AI + Headless SUMO Service ──────────────────────────────────
+  # Note: On a Render paid plan (Starter+), you may change `type: web` to `type: pserv`
+  # so the Python AI service is reachable ONLY via Render private networking.
+  - type: web
+    name: smartflow-ai-service
+    runtime: docker
+    plan: starter
+    dockerfilePath: ai-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SUMO_HOME
+        value: /usr/share/sumo
+      - key: SUMO_BINARY
+        value: sumo
+      - key: HEADLESS
+        value: "true"
+      - key: MODEL_DIR
+        value: /app/checkpoints
+      - key: SUMO_CONFIG_PATH
+        value: /app/simulation/configuration/intersection.sumocfg
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://*.onrender.com,http://localhost:5173"
+
+  # ─── 2. Java Spring Boot Backend API ───────────────────────────────────────
+  - type: web
+    name: smartflow-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/live
+    autoDeploy: true
+    envVars:
+      - key: AI_SERVICE_URL
+        fromService:
+          type: web
+          name: smartflow-ai-service
+          property: hostport
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://*.onrender.com,http://localhost:5173"
+      # Set SPRING_PROFILES_ACTIVE=mysql plus external MySQL credentials in Render Dashboard.
+      # Leave default ("default") only for temporary H2 testing before attaching external MySQL.
+      - key: SPRING_PROFILES_ACTIVE
+        value: default
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: AI_SERVICE_CONNECT_TIMEOUT_SECONDS
+        value: "15"
+      - key: AI_SERVICE_TIMEOUT_SECONDS
+        value: "120"
+
+  # ─── 3. React + Vite Frontend Static Site ──────────────────────────────────
+  - type: web
+    name: smartflow-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      # Set to the public URL of smartflow-backend (e.g. https://smartflow-backend.onrender.com)
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

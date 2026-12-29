@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  vehicle_types.typ.xml
+  Defines vehicle types used in the SmartFlow AI simulation.
+-->
+<additional>
+    <!--
+      standard_car: passenger car with typical acceleration, deceleration,
+      and max speed suitable for urban intersections.
+    -->
+    <vType id="standard_car"
+           accel="2.6"
+           decel="4.5"
+           sigma="0.5"
+           length="5.0"
+           maxSpeed="13.89"
+           color="0.8,0.8,0.8"
+           vClass="passenger"/>
+
+    <!--
+      bus: larger slower vehicle
+    -->
+    <vType id="bus"
+           accel="1.2"
+           decel="3.0"
+           sigma="0.3"
+           length="12.0"
+           maxSpeed="11.11"
+           color="0.2,0.2,0.8"
+           vClass="bus"/>
+</additional>
