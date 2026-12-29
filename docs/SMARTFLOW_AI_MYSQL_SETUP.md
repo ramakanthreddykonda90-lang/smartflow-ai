@@ -1,37 +1,37 @@
-# External MySQL Database Setup for SmartFlow AI on Render
+# External MySQL 8 Database Setup for SmartFlow AI on Render
 
-Render offers managed **PostgreSQL** rather than managed **MySQL**. To preserve the existing MySQL 8.0 schema ([database/schema.sql](../database/schema.sql)) and Spring Data JPA entities without migrating to PostgreSQL, connect an external hosted MySQL 8.0 database (for example Aiven for MySQL, Railway MySQL, Clever Cloud, or DigitalOcean Managed MySQL).
+Render provides managed **PostgreSQL**, not managed **MySQL**. To preserve the existing MySQL 8.0 schema ([database/schema.sql](../database/schema.sql)), database name (`smartflow_ai`), and Spring Data JPA entities without migrating to PostgreSQL, connect an external hosted MySQL 8.0 database (free tiers exist on providers such as Aiven, Clever Cloud, Filess.io, or TiDB Serverless / MySQL-compatible cloud instances).
 
 ---
 
-## 1. Required Connection Details (User-Supplied)
+## 1. Where to Enter Credentials in the Render Dashboard
 
-Never commit credentials to GitHub or `render.yaml`. Configure these environment variables on the **`smartflow-backend`** Render service:
+1. Open [dashboard.render.com](https://dashboard.render.com) → select **`smartflow-backend`** → **Environment** in the left menu.
+2. Under **Environment Variables**, enter your private credentials (never commit these to GitHub or `render.yaml`):
 
-| Environment Variable | Example Value / Format | Purpose |
+| Environment Variable | Example Value / Format | Category |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `mysql` | Activates [application-mysql.yml](../backend/src/main/resources/application-mysql.yml) |
-| `SPRING_DATASOURCE_URL` | `jdbc:mysql://<HOST>:<PORT>/<DATABASE>?useSSL=true&requireSSL=true&serverTimezone=UTC` | External hosted MySQL 8.0 JDBC URL |
-| `SPRING_DATASOURCE_USERNAME` | `<YOUR_MYSQL_USER>` | Database username |
-| `SPRING_DATASOURCE_PASSWORD` | `<YOUR_MYSQL_PASSWORD>` | Database password |
-
-*(Note: If deploying from `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` instead of `SPRING_DATASOURCE_URL`, `application-mysql.yml` also supports those variables automatically.)*
+| `SPRING_PROFILES_ACTIVE` | `mysql` | Internal config |
+| `SPRING_DATASOURCE_URL` | `jdbc:mysql://<HOST>:<PORT>/smartflow_ai?useSSL=true&requireSSL=true&serverTimezone=UTC` | Private DB credential |
+| `SPRING_DATASOURCE_USERNAME` | `<YOUR_MYSQL_USERNAME>` | Private DB credential |
+| `SPRING_DATASOURCE_PASSWORD` | `<YOUR_MYSQL_PASSWORD>` | Private DB credential |
+| `DB_POOL_MAX_SIZE` | `3` | Internal config (small pool for free tier) |
 
 ---
 
-## 2. Schema Initialization & Record Preservation
+## 2. Schema Preservation & Safe Initialization
 
-- Initialize tables on a fresh database safely (existing tables and records are preserved because `schema.sql` uses `CREATE TABLE IF NOT EXISTS` and JPA uses `hibernate.ddl-auto=update`):
+- Run [database/schema.sql](../database/schema.sql) once on your external MySQL server (uses `CREATE DATABASE IF NOT EXISTS smartflow_ai` and `CREATE TABLE IF NOT EXISTS ...` so existing tables and rows are never overwritten):
   ```bash
-  mysql -h <HOST> -P <PORT> -u <YOUR_MYSQL_USER> -p < <path-to-repo>/database/schema.sql
+  mysql -h <HOST> -P <PORT> -u <YOUR_MYSQL_USERNAME> -p < database/schema.sql
   ```
-- Existing records in `simulation_runs`, `traffic_metrics`, `traffic_scenarios`, `scenario_incidents`, and `training_episodes` are never dropped or overwritten by Spring Boot startup.
+- [application-mysql.yml](../backend/src/main/resources/application-mysql.yml) uses `hibernate.ddl-auto: update`, `maximum-pool-size: ${DB_POOL_MAX_SIZE:3}`, and `initialization-fail-timeout: -1` so startup handles transient DB cold-starts gracefully and never deletes existing records.
 
 ---
 
-## 3. Verifying Database Connectivity After Deployment
+## 3. Verifying Database Access After Deployment
 
-1. Check `GET https://<smartflow-backend>.onrender.com/api/health`.
+1. Open `https://<your-backend-service>.onrender.com/api/health`.
 2. Confirm `"database": { "reachable": true, "product": "MySQL", ... }`.
-3. Open the **Dashboard** on the public frontend and verify **Database Persistence** shows `WORKING` (instead of `PARTIALLY WORKING` H2 fallback).
-4. Run one simulation and confirm it persists across a backend restart in **Experiment History**.
+3. Open the frontend Dashboard → confirm **Database Persistence** displays **`WORKING`**.
+4. Run a simulation and verify the saved record appears in **Experiment History**.

@@ -32,9 +32,10 @@ spring:
 
 # ─── SmartFlow Custom Configuration ──────────────────────────────────────────
 smartflow:
-  # URL of the Python AI service
+  # URL and optional shared secret token for the Python AI service
   ai-service:
     base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    auth-token: ${AI_SERVICE_AUTH_TOKEN:}
     timeout-seconds: ${AI_SERVICE_TIMEOUT_SECONDS:120}
     connect-timeout-seconds: ${AI_SERVICE_CONNECT_TIMEOUT_SECONDS:15}
 

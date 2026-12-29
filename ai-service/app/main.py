@@ -18,12 +18,14 @@ Environment variables (see .env.example):
     LOG_LEVEL       Logging level (default: INFO)
 """
 
+import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import simulation, training, health
 from app.core.state_manager import StateManager
@@ -78,6 +80,25 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def verify_service_token(request: Request, call_next):
+        """Protect /simulation and /training endpoints when AI_SERVICE_AUTH_TOKEN is set."""
+        expected_token = os.environ.get("AI_SERVICE_AUTH_TOKEN", "").strip()
+        if expected_token and request.method != "OPTIONS":
+            path = request.url.path
+            if path.startswith("/simulation") or path.startswith("/training"):
+                provided = request.headers.get("X-AI-Service-Token", "").strip()
+                if not provided:
+                    auth_header = request.headers.get("Authorization", "").strip()
+                    if auth_header.lower().startswith("bearer "):
+                        provided = auth_header[7:].strip()
+                if not provided or not hmac.compare_digest(provided, expected_token):
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Unauthorized: valid AI service token required."},
+                    )
+        return await call_next(request)
 
     # Attach shared state manager to app state
     app.state.state_manager = StateManager()

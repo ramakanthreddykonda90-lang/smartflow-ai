@@ -4,23 +4,25 @@
 # or env var:    SPRING_PROFILES_ACTIVE=mysql
 #
 # Credentials are read strictly from environment variables (never hardcoded).
-# Provide either:
-#   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
-# OR:
-#   MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD
+# Recommended for Render external hosted MySQL:
+#   SPRING_DATASOURCE_URL      (e.g. jdbc:mysql://<HOST>:<PORT>/smartflow_ai?useSSL=true&requireSSL=true&serverTimezone=UTC)
+#   SPRING_DATASOURCE_USERNAME
+#   SPRING_DATASOURCE_PASSWORD
+# Fallback component variables if SPRING_DATASOURCE_URL is omitted:
+#   MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE (default: smartflow_ai), MYSQL_USER, MYSQL_PASSWORD
 # ─────────────────────────────────────────────────────────────────────────────
 
 spring:
   datasource:
-    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:smartflow_db}?useSSL=true&requireSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true}}
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:smartflow_ai}?useSSL=true&requireSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true}}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:${MYSQL_USER:root}}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:${MYSQL_PASSWORD:}}}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       connection-timeout: 8000
       initialization-fail-timeout: -1
-      maximum-pool-size: 10
-      minimum-idle: 1
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:3}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
 
   jpa:
     hibernate:

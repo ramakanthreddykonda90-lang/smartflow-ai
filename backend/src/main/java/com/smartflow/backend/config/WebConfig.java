@@ -23,6 +23,9 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${smartflow.ai-service.base-url:http://localhost:8000}")
     private String aiServiceBaseUrl;
 
+    @Value("${smartflow.ai-service.auth-token:}")
+    private String aiServiceAuthToken;
+
     @Value("${smartflow.ai-service.connect-timeout-seconds:5}")
     private int connectTimeoutSeconds;
 
@@ -61,12 +64,17 @@ public class WebConfig implements WebMvcConfigurer {
 
         String normalizedBaseUrl = normalizeServiceUrl(aiServiceBaseUrl);
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(normalizedBaseUrl)
                 .requestFactory(factory)
                 .defaultHeader("Content-Type", "application/json")
-                .defaultHeader("Accept", "application/json")
-                .build();
+                .defaultHeader("Accept", "application/json");
+
+        if (aiServiceAuthToken != null && !aiServiceAuthToken.isBlank()) {
+            builder.defaultHeader("X-AI-Service-Token", aiServiceAuthToken.trim());
+        }
+
+        return builder.build();
     }
 
     private String normalizeServiceUrl(String raw) {
@@ -75,7 +83,8 @@ public class WebConfig implements WebMvcConfigurer {
             return "http://localhost:8000";
         }
         if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-            return "http://" + trimmed;
+            boolean isLocal = trimmed.startsWith("localhost") || trimmed.startsWith("127.");
+            return (isLocal || trimmed.contains(":")) ? "http://" + trimmed : "https://" + trimmed;
         }
         return trimmed;
     }

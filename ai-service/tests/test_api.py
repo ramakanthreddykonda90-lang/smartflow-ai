@@ -51,3 +51,16 @@ def test_training_history():
     assert response.status_code == 200
     data = response.json()
     assert "history" in data
+
+
+def test_ai_service_token_enforcement(monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_AUTH_TOKEN", "test-secret-token")
+
+    # /health stays open for Render health checks
+    assert client.get("/health").status_code == 200
+
+    # Protected routes reject missing/invalid token and accept valid token
+    assert client.get("/simulation/status").status_code == 401
+    assert client.get("/simulation/status", headers={"X-AI-Service-Token": "wrong"}).status_code == 401
+    assert client.get("/simulation/status", headers={"X-AI-Service-Token": "test-secret-token"}).status_code == 200
+    assert client.get("/training/status", headers={"Authorization": "Bearer test-secret-token"}).status_code == 200

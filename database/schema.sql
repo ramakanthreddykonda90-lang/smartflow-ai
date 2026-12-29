@@ -8,11 +8,11 @@
 --   mysql -u root -p < database/schema.sql
 -- ============================================================================
 
-CREATE DATABASE IF NOT EXISTS smartflow_db
+CREATE DATABASE IF NOT EXISTS smartflow_ai
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE smartflow_db;
+USE smartflow_ai;
 
 -- ─── A. Simulation Experiments ───────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS simulation_runs (
