@@ -12,7 +12,7 @@
 | **Python AI + Headless SUMO Service** (`smartflow-ai-service`) | **VERIFIED WORKING (LIVE ON RENDER)** | `https://smartflow-ai-service-360k.onrender.com` | `GET /` (`HTTP 200`), `GET /health` (`HTTP 200`, SUMO `1.18.0` headless, PyTorch `2.16.0+cpu`, NumPy `2.4.6`, `checkpoint_exists: true`, `dqn_ep00005.pt`), `GET /health/live` (`HTTP 200`), `GET /health/ready` (`HTTP 200`), `GET /simulation/scenarios` (`HTTP 401` without token). |
 | **Spring Boot Backend** (`smartflow-backend`) | **VERIFIED WORKING (LIVE ON RENDER)** | `https://smartflow-backend-ekt4.onrender.com` | `GET /api/health/live` (`HTTP 200`, port `10000`), `GET /api/health` (`HTTP 200`, MySQL `8.4.13-13`, `aiServiceStatus: "ok"`), `GET /api/system/status` (`HTTP 200`), `CORS` verified with `Origin: https://smartflow-frontend.onrender.com` (`Access-Control-Allow-Origin` returned, no wildcard credentials). |
 | **External Hosted MySQL 8** | **VERIFIED WORKING (LIVE)** | Configured in Render Dashboard | Live backend confirmed connected to `MySQL 8.4.13-13`; persisted experiments `#1` (`Normal`, DQN, 60s), `#2` (`Accident`, DQN, 120s, 4 completed trips, `120.0 veh/hr`), and `#4` (`Normal`, Fixed-Time, 120s, 0.38s wait, `240.0 veh/hr`) plus periodic `traffic_metrics` rows. |
-| **React + Vite Frontend** (`smartflow-frontend`, Render Static Site) | **CODE FIXED & PUSHED (LIVE RENDER URL UNVERIFIED BY TOOL)** | Render Static Site URL (check Render Dashboard → `smartflow-frontend` top link) | Production `dist/` build verified locally (`vite preview` on `http://localhost:5173`) against the **live** Render backend + AI + MySQL stack with `0` console/page/HTTP errors; **Note:** `https://smartflow-frontend.onrender.com` belongs to a different Render project (`Next.js`), so the user must open/redeploy their actual `smartflow-frontend-<suffix>.onrender.com` Static Site in Render Dashboard. |
+| **React + Vite Frontend** (`smartflow-frontend`, Render Static Site) | **VERIFIED WORKING (LIVE ON RENDER)** | `https://smartflow-frontend-lrel.onrender.com` | Verified live in headless Chrome (`task-1110` & `task-1119`): Dashboard Guide Demo Mode `System connected`, SPA rewrite (`/* -> /index.html`), 6 Traffic Scenarios, Live Simulation Peak-Hour DQN run (`#6`, `450 veh/hr`), 4 Comparison charts, 6 Experiment History rows from MySQL `8.4.13-13`, Settings connectivity, `0` console/page/HTTP errors. |
 
 ---
 
@@ -34,7 +34,9 @@
 
 ## 3. Exact Render Environment Variables Per Service
 
-*(Enter secret values only in Render Dashboard → Service → Environment; never commit them to GitHub.)*
+5. **JVM Memory Guard for Render Free (512 MB RAM)**
+   - *Cause:* `-XX:MaxRAMPercentage=75.0` allowed JVM heap + metaspace + thread stacks to approach Render Free's 512 MB container cap during polling spikes, causing occasional `502` container restarts.
+   - *Fix:* Capped JVM heap/metaspace/stack in `backend/Dockerfile` (`-Xms96m -Xmx220m -XX:MaxMetaspaceSize=96m -Xss256k`) and relaxed UI polling intervals (`8s` background / `2s` active) in `App.jsx` and `LiveSimulationPage.jsx` (commit `fd03fd1`).
 
 ### A. `smartflow-frontend` (Render Free Static Site)
 - `VITE_API_BASE_URL` = `https://smartflow-backend-ekt4.onrender.com`
@@ -74,18 +76,19 @@
     - `#2`: Accident (`north_in_0`) · DQN · 120s · `completed` · `0.29s` wait · `87.75s` avg travel · `120.0 veh/hr` · `2` `traffic_metrics` rows · live DQN `Keep Phase` actions & rewards rendered
     - `#4`: Normal · Fixed-Time · 120s · `completed` · `0.38s` wait · `85.75s` avg travel · `240.0 veh/hr`
   - **`/api/experiments/compare?baselineId=1&aiId=2`**: Returned `avgWaitingTime`, `avgQueueLength`, `avgTravelTime`, `throughput`, `totalWaitingTime`.
-  - **Browser Console / Page / HTTP Errors**: `0` errors during verified UI flow (`task-1057` & `task-1066`).
+  - **Live Public Website End-to-End Verification (`https://smartflow-frontend-lrel.onrender.com/` on commit `fd03fd1`)**:
+  - **All 7 Pages Verified**: Dashboard Guide Demo Mode (`System connected`), SPA refresh rewrite (`/dashboard`), Live Simulation (ran `#6 Peak-Hour` DQN for `120s`, saved `450 veh/hr` and live `Advance Phase` rewards to MySQL), Traffic Scenarios (`6` cards), AI Model (`Available · 5 episodes`), Performance Comparison (`4` live Recharts bar charts comparing `#4 Fixed-Time` vs `#5 SmartFlow AI`), Experiment History (`6` MySQL rows), and Settings (`MySQL 8.4.13-13`, `SUMO 1.18.0`).
+  - **Browser Console / Page / HTTP Errors (`task-1119`)**: `0` console errors, `0` page errors, `0` HTTP errors.
 
 ---
 
-## 5. Manual Steps Required in Render Dashboard
+## 5. How to Run a Live Simulation on the Public Website
 
-1. Open [dashboard.render.com](https://dashboard.render.com) → select your **Static Site** (`smartflow-frontend-...`):
-   - Copy its actual `.onrender.com` URL (note `https://smartflow-frontend.onrender.com` belongs to a different account/project; your Render service will have a generated suffix like `-xxxx`).
-   - Under **Environment**, confirm `VITE_API_BASE_URL` = `https://smartflow-backend-ekt4.onrender.com` (or delete any stale override so [frontend/.env.production](../frontend/.env.production) is used automatically).
-   - Click **Manual Deploy → Clear build cache & deploy** so your Render Static Site serves the latest build from `main`.
-2. Verify `smartflow-backend-ekt4` and `smartflow-ai-service-360k` both show **Live** for the latest commit on `main`.
-3. Wait ~30–60s on first visit after inactivity if Free services were sleeping, then demonstrate starting a `120s+` simulation from **Live Simulation** or **Traffic Scenarios**.
+1. Open **`https://smartflow-frontend-lrel.onrender.com/`** in your browser *(allow ~30–50 seconds on the very first load if Render Free services were asleep after 15 minutes of inactivity)*.
+2. Confirm the bottom-left status says **`System connected`** and **Project Demonstration Overview** shows live status badges.
+3. Click **Live Simulation** (or **Traffic Scenarios**), choose a scenario (e.g., `Peak-Hour Traffic` or `Accident Situation`), set Controller to `SmartFlow AI`, and click **Start**.
+4. Watch vehicles move, traffic signal lights cycle safely, and **Recent Signal Decisions (DQN / Controller)** update live.
+5. Wait for completion (or click **Stop**), then open **Experiment History** and **Performance Comparison** to show your college guide real saved results from MySQL.
 
 ---
 
