@@ -1,105 +1,96 @@
 # SmartFlow AI – GitHub & Render Free Deployment Report
 
 **Report Date:** 2026-12-29  
-**Deployment Scope:** React Static Site (`smartflow-frontend`), Java Spring Boot Free Docker Web Service (`smartflow-backend`), Python AI + Headless SUMO Free Docker Web Service (`smartflow-ai-service`), External Hosted MySQL 8 (`smartflow_ai`).
+**GitHub Repository:** `https://github.com/ramakanthreddykonda90-lang/smartflow-ai` (`PUBLIC`, branch `main`)
 
 ---
 
-## 1. Deployment & Verification Status Summary
+## 1. Live Deployment & Verification Status
 
-| Component | Cloud Deployment Status | Local Verification Status | Details |
+| Component | Cloud Status | URL / Target | Verification Evidence |
 | --- | --- | --- | --- |
-| GitHub Repository (`ramakanthreddykonda90-lang/smartflow-ai`) | **PENDING APPROVAL** | **VERIFIED WORKING** | Local repo on `main` branch is committed cleanly with `.gitignore`/`.dockerignore` and `0` secrets; remote repository does not exist yet (`gh repo view` returned not found). Held before `gh repo create` so you can confirm **Public** vs **Private** visibility. |
-| Render Blueprint (`render.yaml`) & Plan | **PENDING RENDER AUTH** | **READY** | Configured strictly for **Render Free tier only** (`static` + `plan: free` Docker Web Services, `npm install && npm run build`, publish `dist`, no paid workers, no private networking). Requires Render account login/authorization in Render Dashboard. |
-| Frontend (`smartflow-frontend`) | **NOT DEPLOYED YET** | **VERIFIED WORKING** | Supports `VITE_API_BASE_URL`, SPA `_redirects` rewrite, and Guide Demonstration Mode (`OverviewPage.jsx`); Vite build succeeded (`0` ESLint errors, `0` hardcoded localhost URLs in `dist/assets/*.js`). |
-| Spring Boot Backend (`smartflow-backend`) | **NOT DEPLOYED YET** | **VERIFIED WORKING** | Java 23 Spring Boot `mvn package` passed (`18/18` tests); binds `0.0.0.0:${PORT:8080}`, forwards `X-AI-Service-Token`, supports external MySQL (`smartflow_ai`, `maximum-pool-size: 3`), health checks at `/api/health/live` & `/api/health`. |
-| Python AI + Headless SUMO (`smartflow-ai-service`) | **NOT DEPLOYED YET** | **VERIFIED WORKING** | Headless SUMO Docker image with `HEADLESS=true`, portable `checkpoint_meta.json`, and `AI_SERVICE_AUTH_TOKEN` middleware protecting `/simulation/*` and `/training/*`; `python -m pytest -v` passed (**31/31 tests**). |
-| External Hosted MySQL 8 (`smartflow_ai`) | **BLOCKED (AWAITING CREDENTIALS)** | **READY** | Existing MySQL schema (`database/schema.sql`) and JPA entities preserved; no automatic PostgreSQL migration; requires user-entered hosted MySQL URL & credentials in Render Dashboard. |
+| **Python AI + Headless SUMO Service** (`smartflow-ai-service`) | **VERIFIED WORKING (LIVE ON RENDER)** | `https://smartflow-ai-service-360k.onrender.com` | `GET /` (`HTTP 200`), `GET /health` (`HTTP 200`, SUMO `1.18.0` headless, PyTorch `2.16.0+cpu`, NumPy `2.4.6`, `checkpoint_exists: true`, `dqn_ep00005.pt`), `GET /health/live` (`HTTP 200`), `GET /health/ready` (`HTTP 200`), `GET /simulation/scenarios` (`HTTP 401` without token). |
+| **Spring Boot Backend** (`smartflow-backend`) | **VERIFIED WORKING (LIVE ON RENDER)** | `https://smartflow-backend-ekt4.onrender.com` | `GET /api/health/live` (`HTTP 200`, port `10000`), `GET /api/health` (`HTTP 200`, MySQL `8.4.13-13`, `aiServiceStatus: "ok"`), `GET /api/system/status` (`HTTP 200`), `CORS` verified with `Origin: https://smartflow-frontend.onrender.com` (`Access-Control-Allow-Origin` returned, no wildcard credentials). |
+| **External Hosted MySQL 8** | **VERIFIED WORKING (LIVE)** | Configured in Render Dashboard | Live backend confirmed connected to `MySQL 8.4.13-13`; persisted experiments `#1` (`Normal`, DQN, 60s), `#2` (`Accident`, DQN, 120s, 4 completed trips, `120.0 veh/hr`), and `#4` (`Normal`, Fixed-Time, 120s, 0.38s wait, `240.0 veh/hr`) plus periodic `traffic_metrics` rows. |
+| **React + Vite Frontend** (`smartflow-frontend`, Render Static Site) | **CODE FIXED & PUSHED (LIVE RENDER URL UNVERIFIED BY TOOL)** | Render Static Site URL (check Render Dashboard → `smartflow-frontend` top link) | Production `dist/` build verified locally (`vite preview` on `http://localhost:5173`) against the **live** Render backend + AI + MySQL stack with `0` console/page/HTTP errors; **Note:** `https://smartflow-frontend.onrender.com` belongs to a different Render project (`Next.js`), so the user must open/redeploy their actual `smartflow-frontend-<suffix>.onrender.com` Static Site in Render Dashboard. |
 
 ---
 
-## 2. Live URLs
+## 2. Root Causes Found & Fixed
 
-- **Frontend URL:** *Pending Render deployment* (`https://smartflow-frontend.onrender.com`)
-- **Backend URL:** *Pending Render deployment* (`https://smartflow-backend.onrender.com`)
-- **Python AI Service URL:** *Pending Render deployment* (`https://smartflow-ai-service.onrender.com`, protected by `AI_SERVICE_AUTH_TOKEN`)
-- **MySQL Connection Status:** *Awaiting external hosted MySQL 8 credentials entered in Render Dashboard*
-
----
-
-## 3. Render Environment Variables (Separated by Category)
-
-Never store passwords or tokens in `render.yaml` or GitHub. Configure variables in the **Render Dashboard → Service → Environment**:
-
-### A. Automatically Generated Variables
-- `PORT` — Automatically injected by Render on `smartflow-backend` and `smartflow-ai-service`.
-- `AI_SERVICE_AUTH_TOKEN` (`generateValue: true` on `smartflow-ai-service`) — Shared automatically into `smartflow-backend` via `fromService` (`envVarKey: AI_SERVICE_AUTH_TOKEN`) so only the backend calls protected `/simulation/*` and `/training/*` routes over HTTPS.
-
-### B. Public Service URL Variables (Enter After Render Creates Services)
-- On **`smartflow-frontend` → Environment**:
-  - `VITE_API_BASE_URL` = `https://<your-backend-service>.onrender.com` *(then trigger Manual Deploy on `smartflow-frontend` so Vite bakes the URL into `dist/`)*
-- On **`smartflow-backend` → Environment**:
-  - `AI_SERVICE_URL` = `https://<your-ai-service>.onrender.com`
-
-### C. Private Database Credentials (Enter Securely in `smartflow-backend → Environment`)
-1. Go to [dashboard.render.com](https://dashboard.render.com) → **`smartflow-backend`** → **Environment** → **Environment Variables**.
-2. Add/update:
-   - `SPRING_DATASOURCE_URL` = `jdbc:mysql://<HOST>:<PORT>/smartflow_ai?useSSL=true&requireSSL=true&serverTimezone=UTC`
-   - `SPRING_DATASOURCE_USERNAME` = `<YOUR_MYSQL_USERNAME>`
-   - `SPRING_DATASOURCE_PASSWORD` = `<YOUR_MYSQL_PASSWORD>`
-3. Initialize tables once on your hosted MySQL instance without deleting existing data:
-   ```bash
-   mysql -h <HOST> -P <PORT> -u <YOUR_MYSQL_USERNAME> -p < database/schema.sql
-   ```
-
-### D. Internal Application Configuration
-- **Backend (`smartflow-backend`)**: `SPRING_PROFILES_ACTIVE=mysql`, `DB_POOL_MAX_SIZE=3`, `CORS_ALLOWED_ORIGINS=https://*.onrender.com,http://localhost:5173`, `AI_SERVICE_CONNECT_TIMEOUT_SECONDS=15`, `AI_SERVICE_TIMEOUT_SECONDS=120`.
-- **AI Service (`smartflow-ai-service`)**: `SUMO_HOME=/usr/share/sumo`, `SUMO_BINARY=sumo`, `HEADLESS=true`, `MODEL_DIR=/app/checkpoints`, `SUMO_CONFIG_PATH=/app/simulation/configuration/intersection.sumocfg`, `LOG_LEVEL=INFO`, `CORS_ALLOWED_ORIGINS=https://*.onrender.com,http://localhost:5173`.
+1. **Spring Boot CORS Rejecting Browser Requests (`HTTP 403 Invalid CORS request`)**
+   - *Cause:* `WebConfig.java` previously enabled `allowCredentials(true)` while relying on raw `CORS_ALLOWED_ORIGINS` (any trailing `/`, quotes, or Render random static-site subdomain mismatch caused Spring Boot to return `403 Invalid CORS request`, making the browser show `Server offline` and all status cards `NOT AVAILABLE`).
+   - *Fix:* Updated [WebConfig.java](../backend/src/main/java/com/smartflow/backend/config/WebConfig.java) and [application.yml](../backend/src/main/resources/application.yml) to normalize trailing slashes/quotes, keep `.allowCredentials(false)` (no cookies used by browser `fetch`), and permit Render static site origin patterns (`https://*.onrender.com`) alongside `http://localhost:5173`. Verified via `CorsConfigTest` and live `curl`/Python probe against `smartflow-backend-ekt4.onrender.com`.
+2. **Short Frontend Fetch Timeouts (`4s–6s`) on Render Free Cold-Starts (`30–50s`)**
+   - *Cause:* `frontend/src/api/client.js` aborted `/system/status`, `/dashboard/summary`, `/simulations/status`, and `/health` after `4–6s`, causing the UI to display `Server offline` while Free-tier Render services were waking up. Moreover, omitting `VITE_API_BASE_URL` during a Static Site build caused `/api/...` calls to hit the SPA HTML rewrite silently.
+   - *Fix:* Increased timeouts in [client.js](../frontend/src/api/client.js) (`25s–30s` status/read, `45s` start/stop), added HTML-instead-of-JSON detection, added `"Connecting to server..."` initial state in [Sidebar.jsx](../frontend/src/components/Sidebar.jsx) and [OverviewPage.jsx](../frontend/src/pages/OverviewPage.jsx), and committed secret-free [frontend/.env.production](../frontend/.env.production) (`VITE_API_BASE_URL=https://smartflow-backend-ekt4.onrender.com`, whitelisted in `.gitignore`) so production builds default to the live backend cleanly while still allowing Render env var overrides.
+3. **`Details not found` (`404`) at AI Service Root URL (`/`)**
+   - *Cause:* The FastAPI service was running healthy, but `GET /`, `GET /health/live`, and `GET /health/ready` were unimplemented.
+   - *Fix:* Added `GET /`, `GET /health/live`, and `GET /health/ready` (checking SUMO binary, SUMO config/network/route files, PyTorch, NumPy, and checkpoint metadata) in [health.py](../ai-service/app/api/health.py) while keeping `/simulation/*` and `/training/*` protected by `AI_SERVICE_AUTH_TOKEN` in [main.py](../ai-service/app/main.py).
+4. **Live Simulation Scenario Selection & DQN Action Visibility**
+   - *Fix:* Added a **Traffic Scenario** dropdown and **Recent Signal Decisions (DQN / Controller)** live panel displaying `recent_actions` in [LiveSimulationPage.jsx](../frontend/src/pages/LiveSimulationPage.jsx), alongside the dedicated **Traffic Scenarios** page.
 
 ---
 
-## 4. Deployment Problems Identified & Fixes Implemented
+## 3. Exact Render Environment Variables Per Service
 
-1. **Public Free AI Service Protection**: Added `verify_service_token` HTTP middleware (`hmac.compare_digest` on `X-AI-Service-Token` / `Authorization: Bearer`) in `ai-service/app/main.py` plus automatic token forwarding in Spring Boot `WebConfig.java`, keeping `/health` open for Render health checks while locking down `/simulation/*` and `/training/*`.
-2. **Render Free Tier Compatibility (`render.yaml`)**: Removed `plan: starter` and removed private network `hostport` references (not supported between Free web services); switched `smartflow-frontend`, `smartflow-backend`, and `smartflow-ai-service` to Free plans and configured `npm install && npm run build` + `dist` publish directory.
-3. **External MySQL 8 Free-Tier Connection Pool**: Updated `application-mysql.yml` with `smartflow_ai` default DB name, TLS-friendly JDBC defaults, `maximum-pool-size: ${DB_POOL_MAX_SIZE:3}`, and non-fatal startup timeout (`initialization-fail-timeout: -1`).
-4. **Python Docker Build Context & Portable Checkpoint Paths**: Fixed `ai-service/Dockerfile` (`dockerContext: .`) to bundle `simulation/` and `checkpoints/`, normalized `checkpoint_meta.json` to relative `dqn_ep00005.pt`, and added cross-OS path resolution in `CheckpointManager`.
-5. **Frontend Production API & CORS Safety**: Supported `VITE_API_BASE_URL` in `client.js`, removed direct `localhost:8000` health calls in production (`SettingsPage.jsx`), added `_redirects`, and configured `.allowedOriginPatterns(...)` in `WebConfig.java`.
-6. **Guide Demonstration Overview**: Added **Project Demonstration Overview** card on `OverviewPage.jsx` with real-time `WORKING` / `PARTIALLY WORKING` / `UNDER DEVELOPMENT` / `NOT AVAILABLE` badges.
+*(Enter secret values only in Render Dashboard → Service → Environment; never commit them to GitHub.)*
+
+### A. `smartflow-frontend` (Render Free Static Site)
+- `VITE_API_BASE_URL` = `https://smartflow-backend-ekt4.onrender.com`
+
+### B. `smartflow-backend` (Render Free Docker Web Service)
+- `SPRING_PROFILES_ACTIVE` = `mysql`
+- `SPRING_DATASOURCE_URL` = `jdbc:mysql://<HOST>:<PORT>/smartflow_ai?useSSL=true&requireSSL=true&serverTimezone=UTC`
+- `SPRING_DATASOURCE_USERNAME` = `<YOUR_MYSQL_USER>`
+- `SPRING_DATASOURCE_PASSWORD` = `<YOUR_MYSQL_PASSWORD>`
+- `DB_POOL_MAX_SIZE` = `3`
+- `AI_SERVICE_URL` = `https://smartflow-ai-service-360k.onrender.com`
+- `AI_SERVICE_AUTH_TOKEN` = `<SAME_TOKEN_AS_AI_SERVICE>`
+- `CORS_ALLOWED_ORIGINS` = `https://<YOUR_FRONTEND_SUBDOMAIN>.onrender.com,https://*.onrender.com,http://localhost:5173`
+- `AI_SERVICE_CONNECT_TIMEOUT_SECONDS` = `25`
+- `AI_SERVICE_TIMEOUT_SECONDS` = `120`
+
+### C. `smartflow-ai-service` (Render Free Docker Web Service)
+- `AI_SERVICE_AUTH_TOKEN` = `<SAME_TOKEN_AS_BACKEND>` (auto-generated by Render Blueprint)
+- `SUMO_HOME` = `/usr/share/sumo`
+- `SUMO_BINARY` = `sumo`
+- `HEADLESS` = `true`
+- `MODEL_DIR` = `/app/checkpoints`
+- `SUMO_CONFIG_PATH` = `/app/simulation/configuration/intersection.sumocfg`
+- `CORS_ALLOWED_ORIGINS` = `https://smartflow-backend-ekt4.onrender.com,https://*.onrender.com`
 
 ---
 
-## 5. Pre-Deployment Verification & APIs Tested Locally
+## 4. Test Results (After Latest Fixes)
 
-- **Python (`ai-service/`)**: `python -m pytest -v` → **31 passed in 38.52s** (`/health`, `/simulation/status`, `/simulation/metrics`, `/training/status`, `/training/history`, `test_ai_service_token_enforcement` 401/200 checks, DQN unit checks, Fixed-Time checks, and live headless SUMO runs for all 6 scenarios).
-- **Backend (`backend/`)**: `mvn package` → **BUILD SUCCESS** (`Tests run: 18, Failures: 0, Errors: 0`), `/api/health/live` and `/api/health` verified locally.
-- **Frontend (`frontend/`)**: `npm run lint` → **0 errors** (9 pre-existing `set-state-in-effect` warnings); `VITE_API_BASE_URL=https://smartflow-backend.onrender.com npm run build` → **built in 2.08s**, `0` localhost refs in `dist/assets/*.js`.
-- **Guide Demonstration Dashboard**: Verified locally in headless Chrome (`0` console/page/HTTP errors, `0` horizontal overflow).
+- **Python (`ai-service/`, `python -m pytest -v`)**: **31 passed in 46.74s** (root/live/ready/docs/health endpoints, token auth enforcement, DQN agent, Fixed-Time controller, TraCI safety transitions, and headless SUMO runs for all 6 scenarios).
+- **Backend (`backend/`, `mvn package`)**: **Tests run: 20, Failures: 0, Errors: 0, Skipped: 0** (`CorsConfigTest`, `SimulationServiceTest`, `ComparisonCalculationTest`, JPA repository tests).
+- **Frontend (`frontend/`)**: `npm run lint` → **0 errors** (9 existing `set-state-in-effect` warnings); `npm run build` → succeeded (`3.37s`, baked `https://smartflow-backend-ekt4.onrender.com`, `0` localhost refs).
+- **Live Render Integration & Chrome UI Verification (`http://localhost:5173` preview → `https://smartflow-backend-ekt4.onrender.com` → `https://smartflow-ai-service-360k.onrender.com` → MySQL `8.4.13-13`)**:
+  - **Dashboard Guide Demo Mode**: Sidebar `System connected`; Traffic Simulation `WORKING`; AI Model `PARTIALLY WORKING` (5-episode checkpoint loaded); Database Persistence `WORKING` (`MySQL 8.4.13-13`); Real-World Traffic Scenarios `WORKING`; Performance Comparison `WORKING`.
+  - **Live Render SUMO Runs Persisted in MySQL**:
+    - `#1`: Normal · DQN · 60s · `completed` · `0.06s` avg wait · `0` teleports/collisions
+    - `#2`: Accident (`north_in_0`) · DQN · 120s · `completed` · `0.29s` wait · `87.75s` avg travel · `120.0 veh/hr` · `2` `traffic_metrics` rows · live DQN `Keep Phase` actions & rewards rendered
+    - `#4`: Normal · Fixed-Time · 120s · `completed` · `0.38s` wait · `85.75s` avg travel · `240.0 veh/hr`
+  - **`/api/experiments/compare?baselineId=1&aiId=2`**: Returned `avgWaitingTime`, `avgQueueLength`, `avgTravelTime`, `throughput`, `totalWaitingTime`.
+  - **Browser Console / Page / HTTP Errors**: `0` errors during verified UI flow (`task-1057` & `task-1066`).
 
 ---
 
-## 6. Remaining Limitations (Render Free Tier)
+## 5. Manual Steps Required in Render Dashboard
 
-1. **Free Tier RAM (512 MB) & CPU (0.1 CPU)**: Running CPU PyTorch + SUMO simultaneously on `smartflow-ai-service` (Free) is suitable for short demonstration runs (e.g., `180s`–`300s`), not multi-hundred-episode continuous DQN training. Large training runs should be performed locally where checkpoints are saved and committed to `checkpoints/`.
-2. **Ephemeral Filesystem & Sleep Delays**: Free Render services sleep after 15 minutes of inactivity (~30–60s cold-start on first visit), and runtime-created model files reset on redeploy unless attached to persistent storage.
-3. **Live Cloud Tests Pending**: Post-deployment URL tests (Phase 10) cannot run until you push to GitHub, connect Render, enter hosted MySQL credentials, and share the deployed URLs.
+1. Open [dashboard.render.com](https://dashboard.render.com) → select your **Static Site** (`smartflow-frontend-...`):
+   - Copy its actual `.onrender.com` URL (note `https://smartflow-frontend.onrender.com` belongs to a different account/project; your Render service will have a generated suffix like `-xxxx`).
+   - Under **Environment**, confirm `VITE_API_BASE_URL` = `https://smartflow-backend-ekt4.onrender.com` (or delete any stale override so [frontend/.env.production](../frontend/.env.production) is used automatically).
+   - Click **Manual Deploy → Clear build cache & deploy** so your Render Static Site serves the latest build from `main`.
+2. Verify `smartflow-backend-ekt4` and `smartflow-ai-service-360k` both show **Live** for the latest commit on `main`.
+3. Wait ~30–60s on first visit after inactivity if Free services were sleeping, then demonstrate starting a `120s+` simulation from **Live Simulation** or **Traffic Scenarios**.
 
 ---
 
-## 7. Next Steps to Deploy & Redeploy Later
+## 6. Remaining Limitations & Future Updates
 
-### Deploy Now
-1. **Push to GitHub** (confirm Public vs Private):
-   - Public (matching top configuration): `gh repo create smartflow-ai --public --source=. --remote=origin --push`
-   - Or Private (matching Phase 2 template): `gh repo create smartflow-ai --private --source=. --remote=origin --push`
-2. **Deploy Blueprint in Render**: Open [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** → authorize GitHub repo `ramakanthreddykonda90-lang/smartflow-ai` → apply `render.yaml`.
-3. **Enter URLs & MySQL Secrets**: Set `SPRING_DATASOURCE_*`, `AI_SERVICE_URL` on `smartflow-backend`, and `VITE_API_BASE_URL` on `smartflow-frontend`, then redeploy frontend & backend.
-
-### Redeploy After Future Code Changes
-```powershell
-cd c:\Users\PRASAD\OneDrive\Documents\Desktop\trafficsignal\smartflow-ai
-git add .
-git commit -m "Update SmartFlow AI"
-git push origin main
-```
-With `autoDeploy: true`, Render rebuilds modified services automatically after every push to `main`.
+- **Render Free Tier Cold Starts & Resources:** Free Web Services sleep after 15 minutes of inactivity (~30–60s wake time) and run on 512 MB RAM / 0.1 CPU. Avoid simultaneous heavy multi-episode DQN training in the cloud; keep demonstration simulations to `120s–300s` and train longer DQN models locally before pushing updated `checkpoints/*.pt` files.
+- **Ephemeral Container Disk:** Runtime checkpoints created on Render reset on redeploy unless attached to paid persistent storage (experiments and metrics persist safely in your external MySQL 8 database).
+- **Future Updates:** Commit and push to `main` (`git add . && git commit -m "..." && git push origin main`); with `autoDeploy: true`, Render rebuilds automatically.
